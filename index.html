@@ -714,6 +714,7 @@ input:focus,select:focus,textarea:focus{background:var(--surface);border-color:v
 /* Participação */
 .palert{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
 .pcrit{display:flex;gap:12px;align-items:flex-start;padding:13px 16px;border-radius:14px;background:color-mix(in srgb,var(--navy) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--navy) 22%,transparent)}.pcrit>svg{width:22px;height:22px;flex:none;margin-top:2px;color:var(--navy)}.pcrit b{display:block;font-size:1rem;margin-bottom:2px}.pcrit small{color:var(--muted);line-height:1.4}
+.avcrit{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0}.avcrit-i{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}.avcrit-i b{display:block}.avcrit-i small{color:var(--muted)}.avnotas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.avfinal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:12px;background:color-mix(in srgb,var(--gold) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);font-weight:600;margin:4px 0}.avfinal b{font-size:1.5rem;color:var(--wine)}.avteam{cursor:pointer;transition:transform .1s,box-shadow .1s}.avteam:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.08)}.avres{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}.avres:first-of-type{border-top:0;padding-top:0}.steps-ol{margin:0;padding-left:20px}.steps-ol li{margin:5px 0}@media(max-width:720px){.avcrit,.avnotas{grid-template-columns:1fr}}
 .palert>svg{width:26px;height:26px;flex:none;margin-top:2px;color:var(--muted)}
 .palert b{display:block;font-size:1.05rem}.palert small{color:var(--muted)}
 .palert.ok{background:color-mix(in srgb,var(--ok) 10%,var(--surface));border-color:color-mix(in srgb,var(--ok) 35%,transparent)}.palert.ok>svg{color:var(--ok)}
@@ -1281,7 +1282,7 @@ body.pdfmode{overflow:hidden}
   </div>
 </nav>
 <main id="app"><div class="wrap"><div class="empty"><b>Carregando o sistema…</b>Conectando ao banco de dados.</div></div></main>
-<div class="foot">Curso de Engenharia de Produção · Faculdade de Tecnologia · Universidade Federal do Amazonas · Manaus/AM<br><small style="opacity:.7">Atualização do sistema: 27/11/2026 · Excluir membro em Revisar › Participação (com e-mail ao aluno) · critério visível a todos · aba “Participação individual” removida (v34)</small></div>
+<div class="foot">Curso de Engenharia de Produção · Faculdade de Tecnologia · Universidade Federal do Amazonas · Manaus/AM<br><small style="opacity:.7">Atualização do sistema: 27/11/2026 · Área dos Avaliadores: avaliadores cadastrados pelo professor avaliam os PEs do período (3 notas, parecer) e enviam à equipe e ao professor (v35)</small></div>
 <div id="printArea"></div>
 
 <script>
@@ -1461,7 +1462,7 @@ const BASICO={f:[
 const VIEWABLE=SECOES.filter(s=>s.t!=='auto'&&!s.opt);
 
 /* ===================== Estado ===================== */
-const S={view:'publico',sub:'dashboard',cfg:null,sess:ss('sispe_sess'),ano:2028,pe:null,eq:null,fb:{},sec:'capa',ptab:'AC',atab:'inicio',ptabProf:'painel',dirty:{},saveT:null,msgCanal:'prof',msgThread:null,poll:null,filt:{ed:'',seg:'',q:''}};
+const S={view:'publico',sub:'dashboard',cfg:null,sess:ss('sispe_sess'),ano:2028,pe:null,eq:null,fb:{},sec:'capa',ptab:'AC',atab:'inicio',ptabProf:'painel',dirty:{},saveT:null,msgCanal:'prof',msgThread:null,poll:null,filt:{ed:'',seg:'',q:''},avalSess:ls('sispe_aval'),avalEq:null,avalVt:'completo'};
 const app=$('#app');
 function setSess(s){S.sess=s;if(s?.role!=='prof')S.credPriv=null;ss('sispe_sess',s);paintNav()}
 function paintNav(){
@@ -1618,7 +1619,7 @@ function rankEd(eqs){const r=eqs.map(e=>({e,n:nf(e.avaliacao)})).filter(x=>x.n!=
 async function renderPublico(){
   const eqs=(await Store.list('equipes'));const pub=eqs.filter(e=>e.publico);
   if(S.sub==='ver')return verPublico(eqs);
-  const tabs=`<div class="tabs"><button class="${S.sub==='dashboard'?'on':''}" data-ps="dashboard">${ic('chart')}Dashboard</button><button class="${S.sub==='orient'?'on':''}" data-ps="orient">${ic('compass')}Orientações do período vigente</button><button class="${S.sub==='acervo'?'on':''}" data-ps="acervo">${ic('archive')}Acervo de Planejamentos Estratégicos</button></div>`;
+  const tabs=`<div class="tabs"><button class="${S.sub==='dashboard'?'on':''}" data-ps="dashboard">${ic('chart')}Dashboard</button><button class="${S.sub==='orient'?'on':''}" data-ps="orient">${ic('compass')}Orientações do período vigente</button><button class="${S.sub==='acervo'?'on':''}" data-ps="acervo">${ic('archive')}Acervo de Planejamentos Estratégicos</button><button class="${S.sub==='aval'?'on':''}" data-ps="aval">${ic('award')}Área dos Avaliadores</button></div>`;
   let body='';
   if(S.sub==='orient'){
     const ors=(await Store.list('orientacoes')).filter(o=>o.publicada);
@@ -1632,6 +1633,7 @@ async function renderPublico(){
     $('#osem').onchange=e=>{S.osem=e.target.value;render()};
     return orientView($('#opane'),S.osem);
   }
+  if(S.sub==='aval')return avalArea(tabs);
   if(S.sub==='dashboard'){
     const eds={};eqs.forEach(e=>{(eds[e.semestre]=eds[e.semestre]||[]).push(e)});const edK=Object.keys(eds).sort();
     const segs={};eqs.forEach(e=>{const s=e.segmento||'Não informado';segs[s]=(segs[s]||0)+1});const segK=Object.entries(segs).sort((a,b)=>b[1]-a[1]);
@@ -1696,6 +1698,130 @@ async function verPublico(eqs){const eq=eqs.find(e=>e.id===S.verId&&e.publico);i
    <div class="tabs"><button data-vt="completo" class="${S.vtab==='completo'?'on':''}">PE Completo</button><button data-vt="basico" class="${S.vtab==='basico'?'on':''}">PE Básico (A1)</button></div><div id="vbody" class="stack"></div></div>`;
   $('#back').onclick=()=>{S.sub='acervo';render()};$$('[data-vt]').forEach(b=>b.onclick=()=>{S.vtab=b.dataset.vt;render()});
   const vb=$('#vbody');if(S.vtab==='basico')mountPoster(vb,eq,pe);else{vb.innerHTML=`<div class="row" style="justify-content:flex-end"><button class="btn sm" id="genPDF">${ic('file')} Gerar PDF do PE</button></div>`+peView(eq,pe,{});hydrateImgs(vb);$('#genPDF').onclick=()=>abrirPDF(eq,pe)}}
+
+/* ===================== ÁREA DOS AVALIADORES ===================== */
+const AVAL_CRIT=[
+ {k:'n1',t:'Propósito Organizacional',d:'Missão, Visão, Valores e Áreas de Atuação'},
+ {k:'n2',t:'Análises',d:'SWOT e Atratividade'},
+ {k:'n3',t:'Direção',d:'Objetivos, Metas e Planos'}];
+const AVAL_LEG=[[1,2,'Muito Ruim'],[3,4,'Ruim'],[5,6,'Regular'],[7,8,'Bom'],[9,10,'Muito Bom']];
+const avalLegTxt='1–2 Muito Ruim · 3–4 Ruim · 5–6 Regular · 7–8 Bom · 9–10 Muito Bom';
+function avalLabel(v){const b=AVAL_LEG.find(([a,z])=>v>=a&&v<=z);return b?b[2]:''}
+async function avalHash(email,senha){return sha('aval:'+String(email||'').trim().toLowerCase()+':'+senha)}
+async function avalLista(){const d=await Store.get('config','avaliadores');return (d&&d.lista)||[]}
+function avalMedia(it){if(!it)return null;const v=[it.n1,it.n2,it.n3].map(Number).filter(x=>x>=1&&x<=10);return v.length===3?(v[0]+v[1]+v[2])/3:null}
+function avalLogout(){S.avalSess=null;ls('sispe_aval',null);S.avalEq=null}
+function bindPsTabs(){$$('[data-ps]',app).forEach(b=>b.onclick=()=>{S.avalEq=null;S.sub=b.dataset.ps;render()})}
+
+async function avalArea(tabs){
+  const av=S.avalSess;
+  if(av&&S.avalEq)return avalEquipe(tabs,S.avalEq);
+  if(!av){
+    app.innerHTML=`<div class="wrap">${tabs}<div class="stack"><div class="sect-h"><div><div class="eyebrow">Área restrita</div><h2>Área dos Avaliadores</h2></div></div>
+     <p class="muted">Espaço para os avaliadores convidados pelo professor lerem as orientações e os critérios, consultarem os Planejamentos Estratégicos do período vigente e lançarem suas notas e pareceres.</p>
+     <div class="g2" style="align-items:start">
+      <form class="card stack" id="avLogin" style="max-width:460px"><h3>Entrar como avaliador</h3>
+       <label class="fld"><span class="lbl">E-mail</span><input type="email" id="avEmail" required autocomplete="username" placeholder="seu e-mail cadastrado"></label>
+       <label class="fld"><span class="lbl">Senha</span><input type="password" id="avSenha" required autocomplete="current-password"></label>
+       <button class="btn" type="submit">Entrar</button>
+       <p class="help">O cadastro é feito pelo professor. Se não conseguir entrar, solicite seu acesso a ele.</p></form>
+      <div class="card stack"><div class="eyebrow">Como funciona</div><h3>O que você fará</h3>
+       <ol class="steps-ol"><li>Leia as orientações e os critérios de avaliação.</li><li>Abra cada PE Completo e o PE Básico (Apresentação) do período vigente.</li><li>Dê três notas (1 a 10) e escreva um parecer com sugestões de melhoria.</li><li>Envie — a nota vai apenas para a equipe avaliada e para o professor.</li></ol></div>
+     </div></div></div>`;
+    bindPsTabs();
+    $('#avLogin').onsubmit=async e=>{e.preventDefault();const email=$('#avEmail').value.trim().toLowerCase();const senha=$('#avSenha').value;
+      const lista=await avalLista();const h=await avalHash(email,senha);const a=lista.find(x=>String(x.email).trim().toLowerCase()===email&&x.hash===h);
+      if(!a)return toast('E-mail ou senha incorretos.');S.avalSess={id:a.id,nome:a.nome,email:a.email};ls('sispe_aval',S.avalSess);toast('Bem-vindo(a), '+a.nome.split(' ')[0]+'!');render()};
+    return;
+  }
+  const eqs=(await Store.list('equipes')).filter(e=>e.semestre===S.cfg.semestre&&!e.arquivado).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
+  const ors=(await Store.list('orientacoes')).filter(o=>o.semestre===S.cfg.semestre&&o.publicada).sort((a,b)=>(a.criadaEm||0)-(b.criadaEm||0));
+  const crits=ors.map(o=>o.criterios).filter(Boolean);
+  const stat={};await Promise.all(eqs.map(async e=>{const d=await Store.get('feedback','aval_'+e.id);stat[e.id]=d&&d.itens?d.itens[av.id]:null}));
+  app.innerHTML=`<div class="wrap">${tabs}<div class="stack">
+   <div class="card"><div class="row between"><div><div class="eyebrow">Avaliador</div><h2>Olá, ${esc(av.nome)}</h2><p class="muted" style="margin-top:4px">${esc(av.email)}</p></div><button class="btn sm ghost" id="avOut">Sair</button></div></div>
+   <div class="card stack"><div class="eyebrow">Critérios de avaliação</div><h3>Como atribuir as notas</h3>
+     <p class="help">Para cada equipe você dará três notas de 1 a 10. A <b>Nota Final</b> é a média das três.</p>
+     <div class="avcrit">${AVAL_CRIT.map((c,i)=>`<div class="avcrit-i"><b>Nota ${i+1} · ${esc(c.t)}</b><small>${esc(c.d)}</small></div>`).join('')}</div>
+     <p class="help">Legenda das notas: ${avalLegTxt}.</p>
+     ${crits.length?`<div class="fbk"><b>Critérios definidos pelo professor:</b> ${crits.map(c=>esc(c)).join(' · ')}</div>`:''}
+     <div><button class="btn sm ghost" data-ps="orient">${ic('compass')} Ler as orientações completas</button></div></div>
+   <div class="stack"><div class="sect-h"><div><div class="eyebrow">Período vigente · ${esc(S.cfg.semestre)}</div><h2>Planejamentos Estratégicos a avaliar</h2></div><p>Abra cada equipe para ver o PE Completo e a Apresentação, e lançar suas notas.</p></div>
+     ${eqs.length?`<div class="g2">${eqs.map(e=>{const s=stat[e.id];const m=avalMedia(s);return `<article class="card avteam" data-aveq="${e.id}" tabindex="0"><div class="row between"><div><b>${esc(e.nome||'—')}</b><div class="muted" style="font-size:.85rem">${esc(e.organizacao||'organização a definir')}</div></div>${s?`<span class="chip ok">Avaliada · NF ${m!=null?n2(m):'—'}</span>`:'<span class="chip warn">Pendente</span>'}</div><div class="prog" style="margin-top:8px"><i style="width:${e.progresso||0}%"></i></div><div class="row between" style="margin-top:8px"><small class="muted">${e.progresso||0}% preenchido</small><span class="btn sm">Abrir e avaliar →</span></div></article>`}).join('')}</div>`:'<div class="empty"><b>Nenhuma equipe no período vigente</b>As equipes aparecerão aqui quando o professor iniciar o semestre.</div>'}</div>
+  </div></div>`;
+  bindPsTabs();
+  $('#avOut').onclick=()=>{avalLogout();render()};
+  $$('[data-aveq]',app).forEach(c=>{const f=()=>{S.avalEq=c.dataset.aveq;S.avalVt='completo';render()};c.onclick=f;c.onkeydown=e=>{if(e.key==='Enter')f()}});
+}
+
+async function avalEquipe(tabs,eqId){
+  const eq=await Store.get('equipes',eqId);
+  if(!eq||eq.semestre!==S.cfg.semestre||eq.arquivado){S.avalEq=null;return render()}
+  const pe=await Store.get('pes',eqId)||{};const av=S.avalSess;
+  const doc=await Store.get('feedback','aval_'+eqId);const mine=(doc&&doc.itens&&doc.itens[av.id])||{};
+  const vt=S.avalVt||'completo';
+  app.innerHTML=`<div class="wrap stack">${tabs}
+   <div><button class="btn sm ghost" id="avBack">← Voltar à lista de equipes</button></div>
+   <div class="card"><div class="row between"><div><div class="eyebrow">${esc(edOf(eq))} · ${esc(eq.semestre)}</div><h2>${esc(eq.nome||'—')}</h2><p class="muted" style="margin-top:4px">${esc(eq.organizacao||'organização a definir')}${eq.slogan?` · “${esc(eq.slogan)}”`:''}</p></div>${mine.em?`<span class="chip ok">Você avaliou · NF ${avalMedia(mine)!=null?n2(avalMedia(mine)):'—'}</span>`:'<span class="chip warn">Ainda não avaliada por você</span>'}</div></div>
+   <div class="tabs"><button data-avt="completo" class="${vt==='completo'?'on':''}">${ic('file')}PE Completo</button><button data-avt="basico" class="${vt==='basico'?'on':''}">${ic('chart')}PE Básico (Apresentação)</button><button data-avt="nota" class="${vt==='nota'?'on':''}">${ic('award')}Dar nota e parecer</button></div>
+   <div id="avbody" class="stack"></div></div>`;
+  bindPsTabs();
+  $('#avBack').onclick=()=>{S.avalEq=null;render()};
+  $$('[data-avt]',app).forEach(b=>b.onclick=()=>{S.avalVt=b.dataset.avt;render()});
+  const vb=$('#avbody');
+  if(vt==='completo'){vb.innerHTML=`<div class="row" style="justify-content:flex-end"><button class="btn sm" id="avPDF">${ic('file')} Gerar PDF do PE</button></div>`+peView(eq,pe,{});hydrateImgs(vb);$('#avPDF').onclick=()=>abrirPDF(eq,pe);}
+  else if(vt==='basico'){mountApres(vb,eq,pe,{ro:true});}
+  else {avalForm(vb,eq,mine);}
+}
+
+function avalForm(box,eq,mine){
+  const av=S.avalSess;
+  box.innerHTML=`<div class="card stack"><div class="eyebrow">Avaliação</div><h3>Notas e parecer — ${esc(eq.nome||eq.organizacao||'equipe')}</h3>
+    <p class="help">Notas de 1 a 10. Legenda: ${avalLegTxt}. A Nota Final é a média das três.</p>
+    <div class="avnotas">${AVAL_CRIT.map((c,i)=>`<label class="fld"><span class="lbl">Nota ${i+1} · ${esc(c.t)}<br><small class="muted">${esc(c.d)}</small></span>
+      <select class="avn" data-k="${c.k}"><option value="">—</option>${[1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${String(mine[c.k])===String(v)?'selected':''}>${v} — ${avalLabel(v)}</option>`).join('')}</select></label>`).join('')}</div>
+    <div class="avfinal"><span>Nota Final (média das três notas)</span><b class="num" id="avMed">${mine.media!=null?n2(mine.media):'—'}</b></div>
+    <label class="fld"><span class="lbl">Parecer — sugestões de melhorias</span><textarea id="avPar" rows="5" placeholder="Escreva orientações e sugestões para a equipe melhorar o PE.">${esc(mine.parecer||'')}</textarea></label>
+    <div class="row" style="justify-content:flex-end;gap:10px;align-items:center">${mine.em?`<span class="help">Enviado em ${fmtDT(mine.em)}. Você pode reenviar para atualizar.</span>`:''}<button class="btn" id="avSend">${ic('msg')} Enviar avaliação</button></div></div>`;
+  const upd=()=>{const vs=$$('.avn',box).map(s=>Number(s.value)).filter(x=>x>=1&&x<=10);$('#avMed',box).textContent=vs.length===3?n2((vs[0]+vs[1]+vs[2])/3):'—'};
+  $$('.avn',box).forEach(s=>s.onchange=upd);
+  $('#avSend',box).onclick=async()=>{
+    const notas={};let ok=true;AVAL_CRIT.forEach(c=>{const v=Number(box.querySelector(`.avn[data-k="${c.k}"]`).value);if(!(v>=1&&v<=10))ok=false;notas[c.k]=v});
+    if(!ok)return toast('Dê as três notas (1 a 10) antes de enviar.');
+    const media=(notas.n1+notas.n2+notas.n3)/3;const parecer=$('#avPar',box).value.trim();
+    const doc=await Store.get('feedback','aval_'+eq.id)||{itens:{}};doc.itens=doc.itens||{};
+    doc.itens[av.id]={nome:av.nome,email:av.email,n1:notas.n1,n2:notas.n2,n3:notas.n3,media,parecer,em:Date.now()};
+    await Store.set('feedback','aval_'+eq.id,doc);
+    toast('Avaliação enviada à equipe e ao professor.');render();
+  };
+}
+
+async function profAvaliadores(pane){
+  const lista=await avalLista();
+  const eqs=(await Store.list('equipes')).filter(e=>e.semestre===S.cfg.semestre&&!e.arquivado).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt-BR'));
+  const avDocs={};await Promise.all(eqs.map(async e=>{avDocs[e.id]=await Store.get('feedback','aval_'+e.id)}));
+  pane.innerHTML=`<div class="stack" style="gap:22px">
+   <div class="card stack"><div class="eyebrow">Área dos avaliadores</div><h3>Avaliadores cadastrados</h3>
+     <p class="help">Cadastre os avaliadores convidados. Eles entram na <b>Área dos Avaliadores</b> (ambiente público) com e-mail e senha para consultar os PEs do período vigente e lançar notas. A senha é guardada de forma cifrada; para trocar, digite uma nova e clique em Salvar.</p>
+     <div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Nova senha</th><th></th></tr></thead><tbody>
+      ${lista.length?lista.map(a=>`<tr><td><b>${esc(a.nome)}</b></td><td>${esc(a.email)}</td><td><input class="avpw" data-id="${a.id}" type="text" placeholder="deixe em branco p/ manter" autocomplete="off" style="min-width:200px"></td><td><div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm ghost" data-avsave="${a.id}">Salvar senha</button><button class="btn sm danger" data-avdel="${a.id}">Excluir</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="muted">Nenhum avaliador cadastrado ainda.</td></tr>'}
+     </tbody></table></div>
+     <div class="fgrid" style="margin-top:6px"><label class="fld"><span class="lbl">Nome</span><input id="avNNome"></label><label class="fld"><span class="lbl">E-mail</span><input id="avNEmail" type="email"></label><label class="fld"><span class="lbl">Senha</span><input id="avNPw" type="text" autocomplete="off"></label><div class="fld" style="align-self:end"><button class="btn" id="avAdd">+ Cadastrar avaliador</button></div></div>
+   </div>
+   <div class="card stack"><div class="eyebrow">Resultados</div><h3>Avaliações recebidas · ${esc(S.cfg.semestre)}</h3>
+     ${eqs.length?eqs.map(e=>{const it=(avDocs[e.id]&&avDocs[e.id].itens)||{};const arr=Object.values(it);const med=arr.length?arr.reduce((a,x)=>a+(x.media||0),0)/arr.length:null;
+       return `<div class="avres"><div class="row between"><b>${esc(e.nome||'—')} · ${esc(e.organizacao||'')}</b>${arr.length?`<span class="chip ok">${arr.length} avaliação(ões) · média ${med!=null?n2(med):'—'}</span>`:'<span class="chip">Sem avaliações</span>'}</div>
+        ${arr.length?`<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Avaliador</th><th>Propósito</th><th>Análises</th><th>Direção</th><th>Nota Final</th><th>Parecer</th></tr></thead><tbody>${arr.map(x=>`<tr><td>${esc(x.nome)}</td><td class="num">${x.n1}</td><td class="num">${x.n2}</td><td class="num">${x.n3}</td><td class="num"><b>${n2(x.media)}</b></td><td>${x.parecer?esc(x.parecer):'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}).join(''):'<p class="muted">Nenhuma equipe no período vigente.</p>'}
+   </div></div>`;
+  $('#avAdd').onclick=async()=>{const nome=$('#avNNome').value.trim(),email=$('#avNEmail').value.trim().toLowerCase(),pw=$('#avNPw').value;
+    if(!nome||!email||!pw)return toast('Preencha nome, e-mail e senha.');
+    if(lista.some(a=>String(a.email).toLowerCase()===email))return toast('Já existe um avaliador com esse e-mail.');
+    const a={id:'av_'+uid(),nome,email,hash:await avalHash(email,pw),criadoEm:Date.now()};
+    await Store.set('config','avaliadores',{lista:[...lista,a]});toast('Avaliador cadastrado.');render()};
+  $$('[data-avsave]',pane).forEach(b=>b.onclick=async()=>{const id=b.dataset.avsave;const pw=pane.querySelector(`.avpw[data-id="${id}"]`).value;if(!pw)return toast('Digite a nova senha.');const a=lista.find(x=>x.id===id);const nh=await avalHash(a.email,pw);await Store.set('config','avaliadores',{lista:lista.map(x=>x.id===id?{...x,hash:nh}:x)});toast('Senha atualizada.');render()});
+  $$('[data-avdel]',pane).forEach(b=>b.onclick=async()=>{const id=b.dataset.avdel;const a=lista.find(x=>x.id===id);if(!await confirmBox('Excluir o avaliador '+((a&&a.nome)||'')+'? Ele perderá o acesso.','Excluir'))return;await Store.set('config','avaliadores',{lista:lista.filter(x=>x.id!==id)});toast('Avaliador excluído.');render()});
+}
+
 
 /* ===================== AMBIENTE DOS ALUNOS ===================== */
 async function renderAlunoLogin(){
@@ -1779,6 +1905,8 @@ async function renderAluno(){
     $('#simMe').onclick=async ev=>{ev.target.disabled=true;$('#simMeOut').innerHTML='<div class="empty"><b>Calculando…</b></div>';await flushSave();try{const base=await simBase();$('#simMeOut').innerHTML=simHTML(simOf(base,eq.id),{aluno:true})}catch(e){$('#simMeOut').innerHTML='<div class="empty"><b>Não foi possível calcular</b></div>'}ev.target.disabled=false};return}
 }
 async function alunoInicio(pane,eq){
+  const avd=await Store.get('feedback','aval_'+eq.id);const avArr=Object.values((avd&&avd.itens)||{});
+  const avCard=avArr.length?`<div class="card stack" style="margin-top:22px"><div class="eyebrow">Mostra · avaliadores</div><h3>Avaliações recebidas dos avaliadores</h3><p class="help">Notas de 1 a 10 · ${avalLegTxt}. Nota Final = média das três.</p><div class="avfinal"><span>Média dos avaliadores</span><b class="num">${n2(avArr.reduce((a,x)=>a+(x.media||0),0)/avArr.length)}</b></div>${avArr.map(x=>`<div class="fbk"><div class="row between"><b>${esc(x.nome)}</b><span class="chip ok">NF ${n2(x.media)}</span></div><div class="row" style="gap:14px;margin:4px 0;flex-wrap:wrap"><small>Propósito: <b>${x.n1}</b></small><small>Análises: <b>${x.n2}</b></small><small>Direção: <b>${x.n3}</b></small></div>${x.parecer?`<div>${nl(x.parecer)}</div>`:''}</div>`).join('')}</div>`:'';
   const pend=VIEWABLE.filter(s=>secProg(s,S.pe)<1).slice(0,6);const fbs=SECOES.filter(s=>S.fb[s.id]);
   const grupos=[];let g=null;SECOES.forEach(s=>{if(s.g){g={n:s.g,secs:[]};grupos.push(g)}g.secs.push(s)});
   const gp=gr=>{const v=gr.secs.filter(s=>s.t!=='auto');return v.length?Math.round(100*v.reduce((a,s)=>a+secProg(s,S.pe),0)/v.length):0};
@@ -1786,7 +1914,7 @@ async function alunoInicio(pane,eq){
   pane.innerHTML=`${cg?`<div class="stack" style="gap:10px;margin-bottom:18px">${cg}<div><button class="btn sm ghost" data-gochk="1">Abrir o Checklist</button></div></div>`:''}<div class="card journey"><div class="row between"><div><div class="eyebrow">Jornada do Planejamento Estratégico</div><h3>Etapas do PE completo</h3></div><button class="btn sm" data-goto="${(pend[0]||SECOES[0]).id}">${ic('file')}Continuar preenchendo</button></div>
     <div class="jsteps">${grupos.map((gr,k)=>{const p=gp(gr);return `<button class="js ${p>=100?'ok':p>0?'mid':''}" data-goto="${(gr.secs.find(s=>s.t!=='auto'&&secProg(s,S.pe)<1)||gr.secs[0]).id}"><span class="jn">${p>=100?'✓':k+1}</span><span class="jt">${esc(gr.n.replace(/^\d+\.\s*/,'').replace(/\s—.*$/,''))}</span><span class="jb"><i style="width:${p}%"></i></span><span class="jp num">${p}%</span></button>`}).join('')}</div></div>
    <div class="g2" style="margin-top:22px"><div class="card stack"><div><div class="eyebrow">Pendências</div><h3>Próximas seções a completar</h3></div>${pend.map(s=>`<button class="secrow" data-goto="${s.id}"><span class="dot ${secProg(s,S.pe)>0?'half':''}"></span><span class="sn">${esc(s.n)}</span><span class="jb"><i style="width:${Math.round(secProg(s,S.pe)*100)}%"></i></span><span class="num">${Math.round(secProg(s,S.pe)*100)}%</span></button>`).join('')||'<p>Todas as seções estão preenchidas. Revise o PE básico para a Mostra.</p>'}</div>
-   <div class="card stack"><div><div class="eyebrow">Orientação</div><h3>Recomendações do professor</h3></div>${fbs.map(s=>`<div class="fbk"><b>${esc(s.n)}:</b> ${nl(S.fb[s.id])}</div>`).join('')||'<p class="muted">Nenhuma recomendação até o momento.</p>'}</div></div>`;
+   <div class="card stack"><div><div class="eyebrow">Orientação</div><h3>Recomendações do professor</h3></div>${fbs.map(s=>`<div class="fbk"><b>${esc(s.n)}:</b> ${nl(S.fb[s.id])}</div>`).join('')||'<p class="muted">Nenhuma recomendação até o momento.</p>'}</div></div>${avCard}`;
   $$('[data-gochk]',pane).forEach(b=>b.onclick=()=>{S.atab='check';render()});$$('[data-goto]',pane).forEach(b=>b.onclick=()=>{S.sec=b.dataset.goto;S.atab='completo';render()});
 }
 async function orientView(pane,sem){
@@ -1927,11 +2055,11 @@ async function renderProfLogin(){const first=!S.cfg.profHash;
     try{const r=await credOpen($('#pp1').value);if(r==='falhou')await credSetup($('#pp1').value)}catch(err){}
     setSess({role:'prof',nome:'Prof. Jonas Gomes da Silva'});render()};
 }
-const PIC={ppart:'chart',simil:'layout',painel:'grid',orient:'compass',equipes:'users',aval:'award',acervo:'archive',msgs:'msg',config:'sliders'};
+const PIC={avaliadores:'award',ppart:'chart',simil:'layout',painel:'grid',orient:'compass',equipes:'users',aval:'award',acervo:'archive',msgs:'msg',config:'sliders'};
 const AIC={check:'target',part:'chart',inicio:'home',orient:'compass',completo:'file',basico:'layout',msgs:'msg',equipe:'users'};
 async function renderProf(){
   const eqs=await Store.list('equipes');const msgs=await Store.list('msgs');const orsAll=await Store.list('orientacoes');const unread=msgs.filter(m=>m.papel==='aluno'&&m.canal==='prof'&&!m.lidaProf).length;
-  const T=[['painel','Painel'],['orient','Orientações'],['equipes','Equipes e PEs'],['simil','Similaridade dos PEs'],['aval','Avaliação da Mostra'],['acervo','Acervo histórico'],['msgs','Mensagens'],['config','Semestre e configurações']];
+  const T=[['painel','Painel'],['orient','Orientações'],['equipes','Equipes e PEs'],['avaliadores','Área dos avaliadores'],['simil','Similaridade dos PEs'],['aval','Avaliação da Mostra'],['acervo','Acervo histórico'],['msgs','Mensagens'],['config','Semestre e configurações']];
   if(S.ptabProf==='revisar')return profRevisar(eqs);
   const cur0=eqs.filter(e=>e.semestre===S.cfg.semestre&&!e.arquivado);const pm0=cur0.length?Math.round(cur0.reduce((a,e)=>a+(e.progresso||0),0)/cur0.length):0;
   const fz=orsAll.filter(o=>o.semestre===S.cfg.semestre).flatMap(o=>o.fases||[]).filter(f=>f.prazo&&f.prazo>=today()).sort((a,b)=>a.prazo.localeCompare(b.prazo));const dz=fz[0]?Math.ceil((new Date(fz[0].prazo+'T23:59')-new Date())/864e5):null;
@@ -1947,7 +2075,7 @@ async function renderProf(){
    <div class="admin"><nav class="side" aria-label="Gestão"><div class="sh">Gestão da disciplina</div>${T.map(([k,l])=>`<button data-pt="${k}" class="${S.ptabProf===k?'on':''}">${ic(PIC[k])}<span>${l}</span>${k==='msgs'&&unread?`<span class="badge">${unread}</span>`:''}</button>`).join('')}</nav><div id="pane" style="min-width:0"></div></div></div>`;
   $('#sair').onclick=()=>{setSess(null);render()};$$('[data-pt]').forEach(b=>b.onclick=()=>{stopPoll();S.ptabProf=b.dataset.pt;render()});$$('[data-qa]').forEach(b=>b.onclick=()=>{stopPoll();S.ptabProf=b.dataset.qa;render()});
   const pane=$('#pane'),cur=eqs.filter(e=>e.semestre===S.cfg.semestre&&!e.arquivado);
-  ({ppart:()=>profPart(pane,cur),simil:()=>profSim(pane,cur),painel:()=>profPainel(pane,cur,msgs),orient:()=>profOrient(pane),equipes:()=>profEquipes(pane,eqs),aval:()=>profAval(pane,eqs),acervo:()=>profAcervo(pane,eqs),msgs:()=>profMsgs(pane,cur,msgs),config:()=>profConfig(pane)})[S.ptabProf]();
+  ({avaliadores:()=>profAvaliadores(pane),ppart:()=>profPart(pane,cur),simil:()=>profSim(pane,cur),painel:()=>profPainel(pane,cur,msgs),orient:()=>profOrient(pane),equipes:()=>profEquipes(pane,eqs),aval:()=>profAval(pane,eqs),acervo:()=>profAcervo(pane,eqs),msgs:()=>profMsgs(pane,cur,msgs),config:()=>profConfig(pane)})[S.ptabProf]();
 }
 async function profPart(pane,cur){const docs={};(await Store.list('feedback')).filter(d=>d.id.startsWith('part_')).forEach(d=>docs[d.id.slice(5)]=d);
   const rows=[];cur.forEach(e=>{const P=partRows(e,docs[e.id]);P.alunos.forEach(x=>rows.push({e,x,P}))});S.ppf=S.ppf||'todos';
@@ -2925,13 +3053,13 @@ function slContrib(eq,part){
     <div class="s-ctalert ${niv}"><b>${esc(alerta)}</b><span class="s-ctsub">% = participação real (edições registradas na plataforma), a mesma da seção Participação. Nas seções atribuídas no checklist: <span class="cFez">verde</span> = o membro editou · <span class="cNao">vermelho</span> = atribuída, mas não editada.</span></div>
     <div class="s-ctg" style="grid-template-columns:repeat(${cols},1fr)">${cards}</div></div></div>`}
 async function mountApres(box,eq,pe,opt={}){let part=null;try{part=await Store.get('feedback','part_'+eq.id)}catch(e){}const {slides,D}=slSlides(eq,pe,part);const ap=pe.apres||{};let tema=ap.tema||'t1';const tot=slides.reduce((a,s)=>a+s.min,0);
-  const draw=()=>{box.innerHTML=`<div class="row between" style="gap:10px;flex-wrap:wrap"><div><div class="eyebrow">Apresentação para a Mostra · ${slides.length} slides · ${Math.round(tot)} minutos</div><h2>Slides do Planejamento Estratégico</h2><p class="help">Gerados automaticamente a partir do PE Completo. Escolha um dos três estilos; a escolha vale para toda a equipe e para o professor. Para mudar o conteúdo, edite o PE Completo.</p></div><div class="row" style="gap:8px"><button class="btn" id="slPlay">${ic('target')} Apresentar (tela cheia)</button><button class="btn ghost" id="slPdf">${ic('file')} Baixar slides em PDF</button></div></div>
+  const draw=()=>{box.innerHTML=`<div class="row between" style="gap:10px;flex-wrap:wrap"><div><div class="eyebrow">Apresentação para a Mostra · ${slides.length} slides · ${Math.round(tot)} minutos</div><h2>Slides do Planejamento Estratégico</h2><p class="help">Gerados automaticamente a partir do PE Completo. ${opt.ro?'Pré-visualize os três estilos; a escolha final é da equipe.':'Escolha um dos três estilos; a escolha vale para toda a equipe e para o professor. Para mudar o conteúdo, edite o PE Completo.'}</p></div><div class="row" style="gap:8px"><button class="btn" id="slPlay">${ic('target')} Apresentar (tela cheia)</button><button class="btn ghost" id="slPdf">${ic('file')} Baixar slides em PDF</button></div></div>
     <div class="sltemas" role="radiogroup" aria-label="Estilo dos slides">${SL_TEMAS.map(t=>`<button class="sltema ${t.k===tema?'on':''}" role="radio" aria-checked="${t.k===tema}" data-tema="${t.k}">${slBox(slHTML(slides[0],0,slides.length,t.k,D),300)}<span><b>${t.n}</b>${t.k===tema?' <i class="chip ok">escolhido</i>':''}<small>${t.d}</small></span></button>`).join('')}</div>
     ${ap.por?`<p class="help">Estilo definido por ${esc(ap.por)} em ${fmtDT(ap.em)}.</p>`:''}
     <div class="slgrid">${slides.map((s,i)=>`<figure class="slthumb" data-go="${i}">${slBox(slHTML(s,i,slides.length,tema,D),260)}<figcaption><b>${i+1}. ${esc(s.t)}</b><small>${String(s.min).replace('.',',')} min</small></figcaption></figure>`).join('')}</div>`;
     slHydrate(box).then(()=>slFit(box));setTimeout(()=>slFit(box),60)};
   draw();
-  box.onclick=async e=>{const t=e.target.closest('[data-tema]');if(t){tema=t.dataset.tema;const apres={tema,por:opt.prof?'Professor':(S.sess?.nome||'Equipe'),em:Date.now()};pe.apres=apres;if(S.pe&&S.pe!==pe&&S.eq?.id===eq.id)S.pe.apres=apres;await Store.patch('pes',eq.id,{apres});toast('Estilo dos slides salvo.');draw();return}
+  box.onclick=async e=>{const t=e.target.closest('[data-tema]');if(t){tema=t.dataset.tema;if(!opt.ro){const apres={tema,por:opt.prof?'Professor':(S.sess?.nome||'Equipe'),em:Date.now()};pe.apres=apres;if(S.pe&&S.pe!==pe&&S.eq?.id===eq.id)S.pe.apres=apres;await Store.patch('pes',eq.id,{apres});toast('Estilo dos slides salvo.')}draw();return}
     if(e.target.closest('#slPlay'))return slApresentar(slides,D,tema,0);
     const g=e.target.closest('[data-go]');if(g)return slApresentar(slides,D,tema,+g.dataset.go);
     if(e.target.closest('#slPdf'))return slPdf(slides,D,tema)}}
